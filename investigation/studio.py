@@ -68,6 +68,15 @@ def bundle(s):
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("report.txt", report(s))
         z.writestr("archive.json", json.dumps(s, ensure_ascii=False, indent=2))
+        if s.get("study"):
+            z.writestr(
+                "screening.jsonl",
+                "".join(
+                    json.dumps(doc["screening"]) + "\n"
+                    for doc in s["documents"].values()
+                ),
+            )
+            z.writestr("study.json", json.dumps(s["study"], indent=2))
         for name, rows in [
             (
                 "claims",
@@ -173,8 +182,8 @@ def start(
     images: bool = Form(False),
     paper: UploadFile | None = None,
 ):
-    if resume:
-        load(resume)
+    if resume and load(resume).get("study"):
+        raise HTTPException(409, "Strict studies are immutable")
     raw = paper.file.read(12000001) if paper else None
     if raw and len(raw) > 12000000:
         raise HTTPException(413, "12 MB limit")

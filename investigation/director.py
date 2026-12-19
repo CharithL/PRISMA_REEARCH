@@ -141,6 +141,8 @@ def run(
             "next_query": question,
         }
     )
+    if s.get("study"):
+        raise ValueError("Strict studies are immutable. Start a new study to update.")
     if question != s["question"]:
         raise ValueError("Question differs from saved run")
     if redirect and redirect.strip():
@@ -356,6 +358,26 @@ def report(s):
         s["status"],
         "Model-reviewed findings. Check original sources before use.",
     ]
+    if s.get("study"):
+        study = s["study"]
+        lines.extend(
+            [
+                f"Screened {study['model_screened']} abstracts. Reviewed {len(study['deep_review'])} in depth, including {study['full_text']} full texts.",
+                "Screening labels are uncalibrated predictions. The deep-review subset is ranked, not representative.",
+                "Category counts: " + json.dumps(study["categories"]),
+                "Eligibility proposal: " + study["protocol"]["inclusion"],
+                "Bias to examine: " + study["protocol"]["bias"],
+            ]
+        )
+        if s.get("summary"):
+            lines.extend(
+                [
+                    "",
+                    "Model synthesis [" + ", ".join(s["highlights"]) + "]",
+                    s["summary"],
+                ]
+            )
+        lines.append("Synthesis audit: " + s["summary_review"]["reason"])
     if s.get("highlights"):
         lines.extend(["", "Key findings"])
         lines.extend(f"[{cid}] {s['claims'][cid]['claim']}" for cid in s["highlights"])

@@ -27,7 +27,12 @@ HOSTS = {
 def allowed(url):
     try:
         parsed = urlsplit(url)
-        return parsed.scheme == "https" and parsed.netloc in HOSTS and "\\" not in url
+        return (
+            parsed.scheme == "https"
+            and parsed.netloc
+            in (HOSTS | set(filter(None, os.getenv("RESEARCH_HOSTS", "").split(","))))
+            and "\\" not in url
+        )
     except ValueError:
         return False
 
@@ -41,7 +46,13 @@ def browse(query, leads):
             break
         url = queue.pop(0)
         seen.add(url)
-        soup = BeautifulSoup(sources.get(url, {}, xml=True), "html.parser")
+        if os.getenv("RESEARCH_BROWSER") == "1":
+            from .browser import render
+
+            html = render(url, allowed)
+        else:
+            html = sources.get(url, {}, xml=True)
+        soup = BeautifulSoup(html, "html.parser")
         body = soup.find("article") or soup.find("main") or soup
         for unwanted in body.select("script,style,nav,footer,form"):
             unwanted.decompose()
@@ -83,11 +94,15 @@ def discover(query, web):
 
 
 def vision(page):
-    url = os.environ["VISION_URL"]
     scale = 1200 / max(page.rect.width, page.rect.height)
     import fitz
 
     png = page.get_pixmap(matrix=fitz.Matrix(scale, scale)).tobytes("png")
+    if os.getenv("VISION_LOCAL"):
+        from .vision import describe
+
+        return describe(os.environ["VISION_LOCAL"], png)
+    url = os.environ["VISION_URL"]
     headers = (
         {"Authorization": "Bearer " + os.environ["VISION_KEY"]}
         if os.getenv("VISION_KEY")

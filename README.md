@@ -1,5 +1,7 @@
 # PRISMA Research Agent
 
+**Windows:** [Setup and launch instructions](docs/WINDOWS.md) · Run `Prisma.cmd` for the GUI or `Study1001.cmd` for the separate scale test.
+
 **[Prisma Studio](docs/STUDIO.md)** is the new local research workspace. Search academic sources, inspect quotations, explore evidence links and test reported estimates. The Streamlit systematic review engine remains available below.
 
 ![Prisma Studio workspace](docs/studio.webp)

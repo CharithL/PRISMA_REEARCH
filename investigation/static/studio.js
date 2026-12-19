@@ -199,7 +199,7 @@ function network(area, s) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 760 440");
   area.append(svg);
-  const edges = s.edges.filter((e) => e[1] !== "READ").slice(0, 90);
+  const edges = s.edges.filter((e) => !["READ","SCREENED"].includes(e[1])).slice(0,s.study?14:90);
   const nodes = [...new Set(edges.flatMap(([a, r, b]) => [a, b]))];
   if (!nodes.length) {
     svg.remove();
@@ -277,7 +277,7 @@ function network(area, s) {
   element(
     "p",
     area,
-    "D · Document    T · Topic    C · Claim    Red · Possible conflict. First 90 links shown.",
+    "D · Document    T · Topic    C · Claim    Red · Possible conflict. A subset is displayed. Export for all links.",
   );
 }
 async function openRun(id) {
@@ -286,6 +286,7 @@ async function openRun(id) {
   $("runid").textContent = "Run ID · " + s.id;
   show("results", "Investigation");
   $("title").textContent = s.question;
+  $("more").hidden=$("refresh").hidden=Boolean(s.study);
   const failures=s.rounds.reduce((n,r)=>n+r.errors.length,0);
   $("status").textContent = s.status+(failures?" · "+failures+" issues in review log":"");
   $("save").href = "/runs/" + id + "/export";
@@ -306,6 +307,20 @@ async function openRun(id) {
   const box = () => element("div", area, undefined, "box");
   const views = {
     Findings() {
+      if(s.study){
+        const meta=box(),study=s.study;
+        element("div",meta,"Strict study · "+study.model_screened+" screened · "+study.deep_review.length+" reviewed in depth · "+study.full_text+" full texts","label");
+        element("h3",meta,"Screening distribution");
+        for(const [code,label] of Object.entries(study.labels)){
+          const count=study.categories[code]||0;
+          const line=element("div",meta);
+          element("span",line,code+" · "+label+" · "+count);
+          const bar=element("progress",line);bar.max=study.model_screened;bar.value=count;
+        }
+        element("p",meta,"These are model predictions. The selected subset is ranked and may be unrepresentative.");
+        if(s.summary)element("p",meta,s.summary+" ["+s.highlights.join(", ")+"]");
+        element("p",meta,"Summary review · "+s.summary_review.reason);
+      }
       if (!Object.keys(s.claims).length)
         element(
           "p",
@@ -317,7 +332,7 @@ async function openRun(id) {
           d = s.documents[item.source];
         element("div", b, key + " · " + item.heading, "label");
         element("h3", b, item.claim);
-        element("blockquote", b, item.quote);
+        if(item.claim !== item.quote)element("blockquote", b, item.quote);
         const fold = element("details", b);
         element("summary", fold, d.title);
         element(
@@ -332,12 +347,23 @@ async function openRun(id) {
       }
     },
     Sources() {
-      for (const d of Object.values(s.documents)) {
-        const b = box();
-        element(
-          "div",
-          b,
-          [
+      const search=element("input",area);
+      search.placeholder="Filter titles and DOIs";
+      const results=element("div",area);
+      let limit=20;
+      function render(){
+      results.replaceChildren();
+      const docs=Object.values(s.documents).filter(d=>(d.title+" "+(d.doi||"")).toLowerCase().includes(search.value.toLowerCase()));
+      element("p",results,docs.length+" sources");
+      for (const d of docs.slice(0,limit)) {
+        const b = element("div",results,undefined,"box");
+        if(d.screening){
+          element("p",b,"Class "+d.screening.label+" · "+d.screening.tokens+" input tokens · "+d.doi);
+          const top=element("details",b);
+          element("summary",top,"Retrieved excerpts");
+          for(const row of d.retrieval)element("blockquote",top,row.text);
+        }
+        element("div",b,[
             d.source,
             d.year,
             d.flagged
@@ -365,6 +391,10 @@ async function openRun(id) {
             page + " · Unverified visual interpretation · " + note,
           );
       }
+      if(docs.length>limit)element("button",results,"Show more").onclick=()=>{limit+=20;render()};
+      }
+      search.oninput=()=>{limit=20;render()};
+      render();
     },
     Graph() {
       network(area, s);
