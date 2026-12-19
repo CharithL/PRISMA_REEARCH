@@ -1,6 +1,15 @@
 # PRISMA Research Agent
 
-A production-grade multi-agent systematic review engine capable of processing 1000+ academic papers with PRISMA methodology compliance. Features a 20-agent 3-tier architecture with adaptive search, deep synthesis, and real-time Streamlit dashboard.
+**[Prisma Studio](docs/STUDIO.md)** is the new local research workspace. Search academic sources, inspect quotations, explore evidence links and test reported estimates. The Streamlit systematic review engine remains available below.
+
+![Prisma Studio workspace](docs/studio.webp)
+
+```sh
+python -m pip install -r requirements-studio.txt
+python -m investigation.studio
+```
+
+Open http://127.0.0.1:8765. Research requires a running JSON-capable model. See [model setup, optional services and tests](docs/STUDIO.md).
 
 ## Architecture
 

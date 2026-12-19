@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Prisma · Research studio</title>
+    <link rel="stylesheet" href="studio.css" />
+    <script defer src="studio.js"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg
+          width="34"
+          height="35"
+          viewBox="0 0 36 36"
+          fill="none"
+          stroke="#d5ee92"
+          stroke-width="2"
+        >
+          <path d="M18 2 34 31H2Z M18 10 29 31H7Z M18 18 24 31H12Z" /></svg
+        >Prisma
+      </div>
+      <button id="new"><b>＋</b> New investigation</button>
+      <nav>
+        <button id="library"><i>▤</i> Research library</button
+        ><button id="lab"><i>∑</i> Analysis lab</button>
+      </nav>
+      <div class="label">Recent research</div>
+      <div id="history"></div>
+      <footer><span class="dot"></span> Local workspace</footer>
+    </aside>
+    <main>
+      <header>
+        <div>
+          Workspace <span>/</span> <strong id="crumb">New investigation</strong>
+        </div>
+        <button id="help">? &nbsp; Guide</button>
+      </header>
+      <section id="home">
+        <div class="hero">
+          <canvas id="terrain"></canvas>
+          <div class="label">Research studio</div>
+          <h1>What would you<br />like to <em>explore?</em></h1>
+        </div>
+        <form id="research">
+          <textarea
+            id="question"
+            maxlength="1000"
+            required
+            aria-label="Research question"
+            placeholder="Ask a research question or describe a hypothesis…"
+          ></textarea>
+          <div class="tools">
+            <label class="attach" for="file"
+              >＋ &nbsp;<span id="filename">PDF or review</span></label
+            ><input type="file" id="file" accept=".pdf,.json" hidden />
+            <button type="button" id="options">☷ &nbsp; Settings</button>
+            <button class="primary">Start research &nbsp; →</button>
+          </div>
+          <div id="settings" hidden>
+            <label
+              >Search rounds
+              <input
+                type="number"
+                name="rounds"
+                min="1"
+                max="8"
+                value="2" /></label
+            ><label
+              >Papers per round
+              <input type="number" name="width" min="1" max="10" value="3"
+            /></label>
+            <label
+              ><input type="checkbox" name="web" /> Web reading · Brave
+              key</label
+            >
+            <label
+              ><input type="checkbox" name="images" /> Figure review · Vision
+              model</label
+            >
+          </div>
+        </form>
+        <p class="hint" id="plan"></p>
+        <div class="label">Try a research question</div>
+        <div class="cards">
+          <button>
+            <span>01 &nbsp; ENVIRONMENT</span>How do urban forests affect summer
+            temperatures?<b>→</b>
+          </button>
+          <button>
+            <span>02 &nbsp; WORK</span>Does remote work improve team
+            productivity?<b>→</b>
+          </button>
+          <button>
+            <span>03 &nbsp; EDUCATION</span>How does spaced practice affect
+            long-term recall?<b>→</b>
+          </button>
+        </div>
+      </section>
+      <section id="busy" hidden>
+        <div class="label">Investigation in progress</div>
+        <h2 id="current"></h2>
+        <progress></progress>
+        <p id="message"></p>
+        <button id="cancel">Stop investigation</button>
+      </section>
+      <section id="results" hidden>
+        <div class="label" id="status"></div>
+        <small id="runid"></small>
+        <h2 id="title"></h2>
+        <div class="tools">
+          <button id="more">Continue</button
+          ><button id="refresh">Check for new papers</button
+          ><a class="primary" id="save">Export ZIP ↓</a>
+        </div>
+        <div id="metrics"></div>
+        <div class="tabs" id="tabs"></div>
+        <div id="view"></div>
+      </section>
+      <section id="shelf" hidden>
+        <h2>Research library</h2>
+        <input
+          id="filter"
+          placeholder="Filter by question"
+          aria-label="Filter by question"
+        />
+        <div id="list"></div>
+      </section>
+      <section id="stats" hidden>
+        <div class="label">Analysis lab</div>
+        <h2>Replicate a pooled estimate</h2>
+        <p>
+          Enter one independent study per line with a shared outcome and scale.
+          Use study ID, effect, standard error. The sample values illustrate the
+          format.
+        </p>
+        <form id="calc">
+          <textarea id="rows" aria-label="Study data">
+A,1,1
+B,3,1
+C,2,1</textarea
+          >
+          <div class="tools">
+            <label
+              >Reported estimate
+              <input
+                id="reference"
+                type="number"
+                step="any"
+                value="2"
+                required /></label
+            ><label
+              >Tolerance
+              <input
+                id="tol"
+                type="number"
+                step="any"
+                min="0"
+                value="0.01"
+                required /></label
+            ><button class="primary">Calculate</button>
+          </div>
+        </form>
+        <div id="output"></div>
+      </section>
+      <div id="error" role="alert"></div>
+    </main>
+    <dialog>
+      <button id="close">Close ×</button>
+      <h2>Research guide</h2>
+      <p>
+        Start with a focused question. Settings control the number of searches
+        and papers. An attached PDF takes one paper slot. A review data.json adds candidates to the first search. Searches go to Europe
+        PMC and OpenAlex. Text goes to the configured language model. Follow-up
+        queries may reflect uploaded content.
+      </p>
+      <p>
+        For figure review, up to three illustrated pages go to your vision
+        service. Web reading uses Brave and a limited set of public sites. All
+        options require their corresponding services.
+      </p>
+      <p>
+        Inspect every quote in context. Reviewer notes and suggested gaps need
+        human review. Results are saved locally. A refresh searches again and
+        retains earlier findings unless flagged.
+      </p>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+beautifulsoup4>=4.12
+defusedxml>=0.7.1
+fastapi>=0.115
+httpx>=0.27
+pydantic>=2
+PyMuPDF>=1.24
+python-multipart>=0.0.20
+requests>=2.31
+uvicorn>=0.24

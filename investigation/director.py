@@ -9,7 +9,8 @@ from contextlib import closing
 from pathlib import Path
 
 from . import sources
-from .documents import passages, prioritize
+from .documents import passages, prioritize, terms
+from .review import connect, panel
 
 EXTRACT = """Extract at most three relevant atomic findings. Include caveats. Return
 {"claims":[{"claim":"...", "passage":0, "quote":"exact contiguous evidence including numbers"}]}.
@@ -43,6 +44,11 @@ def verify(candidate, chunks, ask):
         raise ValueError("Quote missing")
     if not set(NUM.findall(claim)) <= set(NUM.findall(quote)):
         raise ValueError("Number mismatch")
+    # Avoid adding subjects absent from the quotation. Preserve the exact
+    # statement when a proposed paraphrase introduces several new terms.
+    novel = terms(claim) - terms(quote)
+    if len(novel) >= 2:
+        claim = quote
     check = ask(
         REVIEW, {"claim": claim, "quote": quote, "context": chunk["text"]}, review=True
     )
@@ -75,6 +81,7 @@ class Archive:
             db.execute(
                 "INSERT OR REPLACE INTO runs VALUES(?,?)", (s["id"], json.dumps(s))
             )
+            db.execute("DELETE FROM edges WHERE run=?", (s["id"],))
             db.executemany(
                 "INSERT OR IGNORE INTO edges VALUES(?,?,?,?)",
                 [(s["id"], *e) for e in s["edges"]],
@@ -105,6 +112,10 @@ def run(
     redirect=None,
     seeds=(),
     web=False,
+    extended=False,
+    refresh=False,
+    uploads=(),
+    cancelled=lambda: False,
     ask=sources.model,
     search=sources.discover,
     read=sources.read,
@@ -135,9 +146,16 @@ def run(
     if redirect and redirect.strip():
         s["next_query"] = redirect.strip()[:500]
     s["status"] = "budget exhausted"
-    for _ in range(rounds):
+    if refresh:
+        s["next_query"] = question
+    for step in range(rounds):
+        if cancelled():
+            s["status"] = "cancelled"
+            break
         query = s["next_query"]
-        if not query or query in [r["query"] for r in s["rounds"]]:
+        if not query or (
+            not (refresh and step == 0) and query in [r["query"] for r in s["rounds"]]
+        ):
             s["status"] = "no new search proposed"
             break
         progress("Searching for " + query)
@@ -186,14 +204,37 @@ def run(
                 choices[key] = doc
         for excluded in log["excluded"]:
             choices.pop(excluded, None)
-        for doc in prioritize(list(choices.values()), question + " " + query, width):
+            if excluded in s["documents"]:
+                s.setdefault("sequence", len(s["claims"]))
+                s["documents"][excluded]["flagged"] = True
+                for cid, item in list(s["claims"].items()):
+                    if item["source"] == excluded:
+                        del s["claims"][cid]
+                        node = s["id"] + "/" + cid
+                        s["edges"] = [e for e in s["edges"] if node not in e]
+                        s["highlights"] = [
+                            k for k in s.get("highlights", []) if k != cid
+                        ]
+        log["new_sources"] = []
+        s.setdefault("sequence", len(s["claims"]))
+        queue = [u for u in uploads if identity(u) not in s["documents"]][:width]
+        queue.extend(
+            prioritize(
+                list(choices.values()), question + " " + query, width - len(queue)
+            )
+        )
+        for doc in queue:
+            if cancelled():
+                break
             key = identity(doc)
             progress("Reading " + doc["title"][:100])
             try:
-                read(doc)
+                if not doc.get("sections"):
+                    read(doc)
             except sources.PROVIDER_ERRORS as exc:
                 errors.append(f"{key} full text: {type(exc).__name__}")
             doc["sections"] = [list(pair) for pair in doc.get("sections", [])]
+            log["new_sources"].append(key)
             s["documents"][key] = doc
             s["edges"].append([s["id"], "READ", key])
             chunks = passages(doc, question + " " + query)
@@ -222,9 +263,18 @@ def run(
                         }
                     )
                     continue
-                cid = "C" + str(len(s["claims"]) + 1)
+                s["sequence"] = s.get("sequence", len(s["claims"])) + 1
+                cid = "C" + str(s["sequence"])
                 s["claims"][cid] = dict(item, source=key)
                 s["edges"].append([key, "SUPPORTS", s["id"] + "/" + cid])
+        if cancelled():
+            s["status"] = "cancelled"
+            break
+        if extended:
+            progress("Reviewing methods, replication and novelty")
+            connect(s)
+            log["reviews"] = panel(s, ask, log)
+        progress("Checking gaps and planning the next search")
         claims = {k: v["claim"] for k, v in s["claims"].items()}
         try:
             plan = ask(
@@ -232,6 +282,7 @@ def run(
                 {
                     "question": question,
                     "claims": claims,
+                    "critiques": log.get("reviews", {}),
                     "previous": [r["query"] for r in s["rounds"]],
                     "leads": [d["title"] for d in log["leads"]],
                 },
@@ -263,6 +314,22 @@ def run(
             s["next_query"] = (
                 next_query.strip()[:500] if isinstance(next_query, str) else ""
             )
+            if extended and (
+                s["next_query"] in ("", "...", "keywords")
+                or s["next_query"].casefold()
+                in {r["query"].casefold() for r in s["rounds"]}
+            ):
+                s["next_query"] = next(
+                    (
+                        n["search"]
+                        for n in log["reviews"].values()
+                        if len(n["search"]) >= 8
+                        and n["search"] != "keywords"
+                        and n["search"].strip().casefold()
+                        not in {r["query"].casefold() for r in s["rounds"]}
+                    ),
+                    question[:420] + " replication study",
+                )
             if (
                 plan.get("sufficient") is True
                 and len({v["source"] for v in s["claims"].values()}) >= 2
@@ -277,7 +344,7 @@ def run(
         archive.save(s)
         if s["status"] != "budget exhausted":
             break
-    if not s["claims"]:
+    if not s["claims"] and s["status"] != "cancelled":
         s["status"] = "insufficient evidence"
     archive.save(s)
     return s
@@ -309,6 +376,10 @@ def report(s):
             ]
         )
     for r in s["rounds"]:
+        for role, note in r.get("reviews", {}).items():
+            lines.append(
+                f"Reviewer hypothesis • {role} ({', '.join(note['ids'])}): {note['note']}"
+            )
         lines.extend(
             [
                 "",

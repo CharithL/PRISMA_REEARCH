@@ -47,8 +47,8 @@ class AsyncSemanticScholar:
                 params=params, headers=self.headers, timeout=aiohttp.ClientTimeout(total=30)
             ) as resp:
                 if resp.status == 429:
-                    await asyncio.sleep(30)
-                    return await self.search(query, limit, offset, _session)
+                    print("  [AsyncS2] Rate limited, skipping this request")
+                    return []
                 if resp.status != 200:
                     return []
                 data = await resp.json()

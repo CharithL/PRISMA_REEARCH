@@ -213,9 +213,9 @@ class SystematicReviewProtocol:
 
         all_papers = []
 
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=40)) as session:
             # Determine papers per source per query
-            papers_per_source = min(200, self.target_papers // (len(self.sources) * len(search_queries)))
+            papers_per_source = max(1, min(200, self.target_papers // (len(self.sources) * len(search_queries))))
 
             for qi, sq in enumerate(search_queries):
                 # Check cache first
@@ -267,11 +267,15 @@ class SystematicReviewProtocol:
                         break
 
                     src = self.sources[src_name]
-                    per_source = remaining // len(priority_sources)
+                    per_source = max(1, remaining // len(priority_sources))
 
-                    paginated = await src.search_paginated(
-                        baseline_query, target=per_source, session=session
-                    )
+                    try:
+                        paginated = await src.search_paginated(
+                            baseline_query, target=per_source, session=session
+                        )
+                    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as exc:
+                        print(f"  [{src_name}] Pagination skipped: {type(exc).__name__}")
+                        continue
 
                     if paginated:
                         all_papers.extend(paginated)
@@ -420,7 +424,7 @@ class SystematicReviewProtocol:
 
             # Execute refinement queries
             prev_count = len(papers_dicts)
-            async with aiohttp.ClientSession() as session:
+            async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=40)) as session:
                 for q_info in queries[:5]:
                     q_text = q_info.get('query', '')
                     dbs = q_info.get('databases', ['semantic_scholar', 'openalex'])
@@ -590,6 +594,8 @@ class SystematicReviewProtocol:
                 progress_callback=rag_progress
             )
 
+            if rag_stats.get("error"):
+                raise RuntimeError(rag_stats["error"])
             self.progress.update(ResearchPhase.RAG_INDEXING,
                                 f"RAG indexed: {rag_stats.get('total_chunks', 0)} chunks "
                                 f"from {rag_stats.get('total_papers', 0)} papers "

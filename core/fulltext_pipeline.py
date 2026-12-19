@@ -85,7 +85,7 @@ class FullTextPipeline:
         if cached:
             return cached
 
-        _session = session or aiohttp.ClientSession()
+        _session = session or aiohttp.ClientSession(trust_env=True)
         full_text = None
         source_type = ""
         pdf_url = ""
@@ -150,7 +150,7 @@ class FullTextPipeline:
                                    max_concurrent: int = 5,
                                    session: aiohttp.ClientSession = None) -> List[FullTextPaper]:
         """Get full text for multiple papers concurrently."""
-        _session = session or aiohttp.ClientSession()
+        _session = session or aiohttp.ClientSession(trust_env=True)
         semaphore = asyncio.Semaphore(max_concurrent)
 
         async def _fetch_one(paper):
@@ -192,6 +192,12 @@ class FullTextPipeline:
                     return None, ""
 
                 work = results[0]
+                # A search hit alone cannot establish document identity.
+                if doi:
+                    if (work.get('doi') or '').strip().casefold() != doi.strip().casefold():
+                        return None, ""
+                elif not title or (work.get('title') or '').strip().casefold() != title.strip().casefold():
+                    return None, ""
                 full_text = work.get('fullText', '')
                 download_url = work.get('downloadUrl', '')
 

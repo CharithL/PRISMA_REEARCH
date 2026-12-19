@@ -1,0 +1,409 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #163d35;
+  background: #f7f8f3;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+  --green: #123f36;
+  --line: #dce3da;
+}
+button,
+input,
+textarea,
+a,
+.attach {
+  font: inherit;
+  color: inherit;
+}
+button,
+.attach,
+a {
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 9px;
+  padding: 10px 14px;
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 14px;
+}
+button:hover,
+.attach:hover,
+a:hover {
+  background: #e6ede4;
+}
+aside {
+  width: 244px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  background: #103930;
+  color: #edf3e9;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 20px;
+  gap: 22px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: bold 31px Georgia;
+  letter-spacing: -1px;
+  padding-left: 8px;
+  margin-bottom: 17px;
+}
+aside button {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+aside button:hover {
+  background: #ffffff13;
+}
+#new,
+#new:hover {
+  background: #d9ef9c;
+  color: #123b32;
+  text-align: center;
+  padding: 12px;
+}
+i {
+  display: inline-block;
+  font: 20px Georgia;
+  width: 26px;
+}
+.label,
+.cards span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  color: #547367;
+}
+aside .label {
+  color: #a3bdb4;
+  margin: 10px 12px -14px;
+}
+#history {
+  overflow: auto;
+}
+#history button,
+footer {
+  color: #c5d7ce;
+  font-weight: 400;
+  font-size: 13px;
+}
+footer {
+  margin-top: auto;
+  border-top: 1px solid #ffffff22;
+  padding: 20px 10px 0;
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #d9ef9c;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+main {
+  margin-left: 244px;
+}
+header,
+.tools,
+.tabs,
+#metrics {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 15px 4%;
+  font-size: 13px;
+  color: #63766f;
+}
+header span {
+  margin: 0 12px;
+  color: #9ba8a1;
+}
+strong {
+  color: #143d34;
+}
+section,
+#error {
+  width: min(89%, 960px);
+  margin: 52px auto;
+}
+#error {
+  color: #9b3c24;
+}
+#history p {
+  color: #adc2b9;
+  font-size: 13px;
+  padding-left: 12px;
+}
+#error:empty {
+  display: none;
+}
+.hero {
+  position: relative;
+  padding: 36px 0 32px;
+  isolation: isolate;
+}
+.hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+h1,
+h2 {
+  font: normal clamp(46px, 5.3vw, 80px) / 1.03 Georgia;
+  letter-spacing: -0.05em;
+  margin: 15px 0;
+}
+em {
+  color: #54806a;
+}
+h2 {
+  font-size: clamp(32px, 3.3vw, 50px);
+  line-height: 1.12;
+  margin-bottom: 28px;
+}
+form,
+.box,
+.cards button,
+dialog,
+#metrics {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: white;
+  padding: 20px;
+}
+form {
+  box-shadow: 0 10px 35px #183b3010;
+  border-color: #cad7ca;
+}
+form:focus-within {
+  border-color: #679a7f;
+}
+textarea {
+  border: none;
+  background: none;
+  resize: vertical;
+  min-height: 92px;
+  width: 100%;
+  outline: none;
+  font-size: 18px;
+  padding: 6px;
+}
+textarea::placeholder {
+  color: #87958f;
+}
+.primary,
+.tabs .active {
+  background: var(--green);
+  color: white;
+  margin-left: auto;
+  padding: 13px 21px;
+}
+.primary:hover {
+  background: #276352;
+}
+.tools button:not(.primary),
+.attach,
+#cancel,
+input:not([type="checkbox"]) {
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: white;
+}
+.tools button:hover {
+  color: #628061;
+}
+.hint {
+  font-size: 13px;
+  color: #687970;
+  margin: 15px 4px 45px;
+}
+#settings {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+}
+label {
+  font-size: 13px;
+  display: inline-block;
+  margin: 5px 7px 5px 0;
+}
+input[type="number"] {
+  width: 90px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+.cards button {
+  position: relative;
+  text-align: left;
+  font: 19px/1.35 Georgia;
+  padding: 22px 25px 38px;
+  background: #e8efe5;
+}
+.cards button:nth-child(2) {
+  background: #f4ecdc;
+}
+.cards button:nth-child(3) {
+  background: #e6edee;
+}
+.cards button:hover {
+  transform: translateY(-3px);
+  border-color: #819b88;
+}
+.cards span {
+  display: block;
+  font: 650 10px system-ui;
+  margin-bottom: 17px;
+}
+.cards b {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  font-weight: 400;
+}
+.box {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.box p,
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 15px/1.7 system-ui;
+}
+blockquote {
+  border-left: 3px solid #85af91;
+  margin: 15px 0;
+  padding: 12px 20px;
+  background: #f4f7ef;
+}
+summary {
+  cursor: pointer;
+}
+#metrics {
+  justify-content: space-around;
+  margin: 24px 0;
+}
+#metrics strong {
+  font: 32px Georgia;
+  margin-right: 8px;
+}
+.tabs .active {
+  margin: 0;
+  padding: 10px 14px;
+}
+dialog {
+  width: min(90%, 540px);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #10393080;
+}
+#close {
+  float: right;
+}
+progress {
+  width: 100%;
+  accent-color: #498467;
+}
+#view svg {
+  width: 100%;
+  max-height: 500px;
+}
+#view a {
+  color: #397859;
+  text-decoration: underline;
+}
+@media (max-width: 850px) {
+  aside {
+    position: static;
+    width: 100%;
+    flex-direction: row;
+    padding: 12px;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .brand {
+    margin: 0;
+    font-size: 24px;
+  }
+  aside .label,
+  #history,
+  footer,
+  header div {
+    display: none;
+  }
+  aside button {
+    width: auto;
+    padding: 6px;
+    font-size: 12px;
+  }
+  nav {
+    display: flex;
+  }
+  #new {
+    margin-left: auto;
+    width: auto;
+    padding: 9px;
+  }
+  main {
+    margin: 0;
+  }
+  header {
+    position: absolute;
+    right: 2%;
+    padding: 0;
+    border: none;
+  }
+  section {
+    margin-top: 35px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .hero canvas {
+    opacity: 0.5;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools .primary {
+    padding: 12px 15px;
+  }
+  form {
+    padding: 13px;
+  }
+  #metrics {
+    justify-content: start;
+  }
+  .hint {
+    margin-bottom: 26px;
+  }
+}
