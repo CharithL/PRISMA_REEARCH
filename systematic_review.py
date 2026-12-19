@@ -555,12 +555,8 @@ class SystematicReviewProtocol:
                                 "Starting RAG indexing pipeline", 0.0,
                                 len(included_papers))
 
-            # Step 1: Download full texts for top papers (by citation count)
-            papers_for_fulltext = sorted(
-                included_papers,
-                key=lambda p: p.get('citation_count', 0) or 0,
-                reverse=True
-            )[:100]  # Top 100 by citations
+            from investigation.documents import prioritize
+            papers_for_fulltext = prioritize(included_papers, query, limit=100)
 
             self.progress.update(ResearchPhase.RAG_INDEXING,
                                 f"Downloading full texts ({len(papers_for_fulltext)} papers)",
@@ -835,7 +831,7 @@ class SystematicReviewProtocol:
         max_cite = max(cites) if cites else 0
         median_cite = sorted(cites)[len(cites) // 2] if cites else 0
 
-        # Papers with DOI (verified)
+        # Papers with DOI metadata
         doi_count = sum(1 for p in papers if p.get('doi'))
         oa_count = sum(1 for p in papers if p.get('has_full_text') or p.get('source') == 'core')
 
@@ -875,7 +871,7 @@ class SystematicReviewProtocol:
                         f"{max(year_counts.keys()) if year_counts else 'N/A'}, "
                         f"sourced from {len(source_counts)} databases, "
                         f"with {total_cites:,} total citations (avg {avg_cites:.0f}/paper). "
-                        f"The corpus includes {doi_count} DOI-verified papers "
+                        f"The corpus includes {doi_count} papers with a DOI listed "
                         f"across {len(venue_counts)} distinct venues.")
 
         report = f"""# {report_title}
@@ -913,7 +909,7 @@ class SystematicReviewProtocol:
 | Avg citations/paper | {avg_cites:.1f} |
 | Median citations | {median_cite} |
 | Max citations | {max_cite:,} |
-| DOI verified | {doi_count} ({100*doi_count/max(len(papers),1):.0f}%) |
+| DOI present | {doi_count} ({100*doi_count/max(len(papers),1):.0f}%) |
 | Distinct venues | {len(venue_counts)} |
 | Distinct authors | {len(author_counts)} |
 

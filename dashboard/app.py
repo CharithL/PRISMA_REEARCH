@@ -402,6 +402,11 @@ st.markdown("---")
 # ============================================================
 # SIDEBAR - Configuration
 # ============================================================
+if st.sidebar.radio("Workspace", ["Systematic review", "Evidence investigation"]) == "Evidence investigation":
+    from investigation.dashboard import show
+    show()
+    st.stop()
+
 with st.sidebar:
     st.header("Research Configuration")
 

@@ -16,6 +16,7 @@ import uvicorn
 import os
 
 from agent import ResearchAgent
+from investigation.routes import router as investigation_router
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -23,6 +24,8 @@ app = FastAPI(
     description="Domain-agnostic academic paper search with optional LLM intelligence",
     version="2.0.0"
 )
+
+app.include_router(investigation_router)
 
 # Enable CORS for React frontend
 app.add_middleware(

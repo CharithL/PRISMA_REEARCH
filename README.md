@@ -58,7 +58,7 @@ A production-grade multi-agent systematic review engine capable of processing 10
 
 ```bash
 # Clone the repository
-git clone https://github.com/nimallansa937/PRISMA_REEARCH.git
+git clone https://github.com/CharithL/PRISMA_REEARCH.git
 cd PRISMA_REEARCH
 
 # Create virtual environment
@@ -235,3 +235,26 @@ Phase 10: Report Generation          (Tier 3 - ReportComposer)
 ## License
 
 MIT
+
+## Evidence investigation (experimental)
+
+Install requirements on Python 3.10+ and run `streamlit run dashboard/app.py`. Choose **Evidence investigation** in the sidebar. The existing review stays available. Its full-text shortlist now prioritizes coverage of question terms, using year and citation count as tie breakers. Its 100-paper download cap still applies.
+
+1. Start an OpenAI-compatible JSON chat service. The default expects Ollama with `llama3.1` installed at `http://localhost:11434/v1/chat/completions`. Override with process environment variables `RESEARCH_URL` (complete chat endpoint), `RESEARCH_MODEL`, and optionally `RESEARCH_KEY`. Set `REVIEW_MODEL`, `REVIEW_URL` and optionally `REVIEW_KEY` together for a separate reviewer. Otherwise review uses a fresh call to the same model.
+2. Enter a question and start with one round and three papers. Optionally include the last dashboard review's papers. Europe PMC and OpenAlex receive search terms. Set `OPENALEX_API_KEY` if required. Brave web leads require `BRAVE_API_KEY`. Only lead titles inform planning.
+3. Inspect the evidence and errors. Copy the run ID to load or extend a run. Override the next search to redirect it or to continue after the model repeated a query. Each round can make up to four model calls per selected paper plus one planning call. The budgets apply per invocation.
+4. Download the text report and JSON archive. The archive contains source text, zero-based section indices and character offsets in normalized text, model decisions, search history and graph edges. Keep source licensing and privacy in mind before redistributing. SQLite stores runs and edges under `.cache/investigations.sqlite`. Use a trusted single-user deployment. Protect both services with authentication and rate limits before network exposure. Avoid concurrent edits to a run.
+
+The director ranks lexical coverage, reads available PMC XML (with NCBI fallback) or abstracts, samples up to six passages per paper, and checks exact quotes, numeric tokens and model support. A support decision can still be wrong. Check the original paper, study independence and risk of bias. Figure captions are text only. The graph stores READ, SUPPORTS and POSSIBLE_CONFLICT edges. Duplicate DOI matches do not establish independent studies. This exploratory mode does not establish systematic review completeness. Reviewer notes are hypotheses.
+
+### API and calculations
+
+With the existing FastAPI server running, try
+```sh
+curl -X POST 'http://localhost:8000/investigation?question=remote%20work%20productivity&rounds=1&width=2'
+curl -X POST 'http://localhost:8000/investigation/pool' -H 'Content-Type: application/json' -d '[{"study":"A","effect":1,"se":1},{"study":"B","effect":3,"se":1}]'
+```
+
+The dashboard also accepts a CSV with headers `study,effect,se`. Enter independent estimates of a common effect on one scale and their positive standard errors. Check population, endpoint and follow-up compatibility yourself. The example gives a pooled estimate of 2 and I² of 50%. DerSimonian–Laird normal intervals may be too narrow with few studies. The computation uses fixed Python functions and exports inputs alongside results.
+
+Run the offline tests with `python -m unittest discover -s tests`. Model and retrieval responses in the tests are fixtures. They test behavior, not research quality.
